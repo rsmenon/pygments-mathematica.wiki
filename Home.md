@@ -46,3 +46,22 @@ are two separate expressions `a` and `-b` that are evaluated one after another. 
 
 is the expression `a-b`. Inside a list, both examples are a subtraction. Therefore, it is not sufficient to get the next operator-parselet by looking at the token. We need to look at important line breaks too and manually use `Times` as operator if required. This is done (probably not in the best way) with `myImportantLinebreakHandler.hadLineBreak()` inside the method `getInfixOrMultiplyParselet`.
 
+## What we could learn from the IntelliJ framework
+
+## Parse trees represented by parenthesized nested expressions
+
+For the creation of the tree, IntelliJ uses annotated markers that bracket expressions. The expression `a+b*c` would be `((a),+,((b),*,(c)))` and each bracket pair knows what kind of node it is. During the work of each parselet, it can insert and close such bracket-marks creating the AST on its way. The interface to this marker class and the tree-builder itself is worth a detailed look. It is Ideas central structure for a builder that has access to the lexer tokes, can access the code-text and builds the tree. It is heavily documented and we should steal some ideas from there: [PsiBuilder.java](https://github.com/halirutan/intellij-community/blob/master/platform/core-api/src/com/intellij/lang/PsiBuilder.java)
+
+## Two different kinds of tree
+
+This is important: Idea basically has two kinds of tree, (1) an AST and (2) a program structure interface (PSI). The idea behind it is very simple. Assume these two examples `a+b` and `Plus[a,b]`. The AST for them is `((a),+,(b))` and `(Plus,[,(a,b),])` (if we consider `Sequence` an additional node). The problem is, that both expressions are equivalent and while the AST is a *tree over tokens only*, the PSI can represent this by information and store both versions as `Plus[a,b]`.
+
+This is one point in the Plugin implementation that is source of constant annoyances. Let me give a simple example why. When I parse `RuleDelayed[a,b]`, then I use the [FunctionCallParselet.java](https://github.com/halirutan/Mathematica-IntelliJ-Plugin/blob/develop/src/de/halirutan/mathematica/parsing/prattparser/parselets/FunctionCallParselet.java) which does not look at the head (which is the `left` operator in line 48). Therefore, it is always parsed as a function call with head `RuleDelayed`. When I'm trying to make pattern highlighting, and I want to support it for 
+
+    RuleDelayed[a_, a+a]
+
+then I need to go through the whole tree and look at every function call to find out whether it has the head `RuleDelayed`.
+
+The same is true for highlighting of `Module`, `Block`, `Table` and friends. Maybe this OK, because you can never do it right since someone could come up with e.g. `ToExpression["RuleDelayed"][a_, a+a]`, but I wanted to make this particular point clear because I have to workaround this in every function that analyses code: highlighing, local variable matching, etc..
+
+## Difficulties between Part and a function call
