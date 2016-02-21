@@ -48,11 +48,11 @@ is the expression `a-b`. Inside a list, both examples are a subtraction. Therefo
 
 ## What we could learn from the IntelliJ framework
 
-## Parse trees represented by parenthesized nested expressions
+### Parse trees represented by parenthesized nested expressions
 
 For the creation of the tree, IntelliJ uses annotated markers that bracket expressions. The expression `a+b*c` would be `((a),+,((b),*,(c)))` and each bracket pair knows what kind of node it is. During the work of each parselet, it can insert and close such bracket-marks creating the AST on its way. The interface to this marker class and the tree-builder itself is worth a detailed look. It is Ideas central structure for a builder that has access to the lexer tokes, can access the code-text and builds the tree. It is heavily documented and we should steal some ideas from there: [PsiBuilder.java](https://github.com/halirutan/intellij-community/blob/master/platform/core-api/src/com/intellij/lang/PsiBuilder.java)
 
-## Two different kinds of tree
+### Two different kinds of tree
 
 This is important: Idea basically has two kinds of tree, (1) an AST and (2) a program structure interface (PSI). The idea behind it is very simple. Assume these two examples `a+b` and `Plus[a,b]`. The AST for them is `((a),+,(b))` and `(Plus,[,(a,b),])` (if we consider `Sequence` an additional node). The problem is, that both expressions are equivalent and while the AST is a *tree over tokens only*, the PSI can represent this by information and store both versions as `Plus[a,b]`.
 
@@ -64,4 +64,12 @@ then I need to go through the whole tree and look at every function call to find
 
 The same is true for highlighting of `Module`, `Block`, `Table` and friends. Maybe this OK, because you can never do it right since someone could come up with e.g. `ToExpression["RuleDelayed"][a_, a+a]`, but I wanted to make this particular point clear because I have to workaround this in every function that analyses code: highlighing, local variable matching, etc..
 
-## Difficulties between Part and a function call
+### Difficulties between Part and a function call
+
+Not sure you already handle this, but be aware of the lexer/parsing problems with `Part` and function calls. Assume the following example
+
+    a[[ f[1+g[3]] ]]
+
+This makes clear why you cannot match `]]` in a lexer as *closing part* and it is the reason why I don't even match `[[`. I'm really parsing `Part` inside the `FunctionCallParselet`. So when I see a `[`, I assume it's a function all and then, I'll check whether there is a second `[` and return a `Part` node.
+
+This, and association slot expressions like `#["blub"]` are the reason why `FunctionCallParselet` is rather long.
