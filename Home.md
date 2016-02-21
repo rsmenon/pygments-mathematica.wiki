@@ -37,7 +37,7 @@ The main parsing function  of an expression is stunningly short and easy and you
 
 makes that the above expressions are parsed into the correct syntax tree (AST). Especially, please note how you can achieve right-associative operators, by decreasing the operators precedence a tiny on the [recursive parse call](https://github.com/halirutan/Mathematica-IntelliJ-Plugin/blob/develop/src/de/halirutan/mathematica/parsing/prattparser/parselets/InfixOperatorParselet.java#L55) so that the second operator binds stronger in e.g. `a->b->c` which is indeed parsed as `a->(b->c)`.
 
-Other minor, but still important things are that we need to track the recursion depth, because on depth 0, which is "file scope", we are allowed to make separate expressions by a newline. If you inside another expression (like a list or a group), a newline is considered to be a multiplication iff the expression in the first line is complete! Confusing examples: At file scope, this here
+Other minor, but still important things are that we need to track the recursion depth, because on depth 0, which is "file scope", we are allowed to make separate expressions by a newline. If you are inside e.g. a List, a newline is considered to be a multiplication at some point. Confusing examples: At file scope, this here
 
     a
     -b
@@ -47,7 +47,13 @@ are two separate expressions `a` and `-b` that are evaluated one after another. 
     a-
     b
 
-is the expression `a-b`. Inside a list, both examples are a subtraction. Therefore, it is not sufficient to get the next operator-parselet by looking at the token. We need to look at important line breaks too and manually use `Times` as operator if required. This is done (probably not in the best way) with `myImportantLinebreakHandler.hadLineBreak()` inside the method `getInfixOrMultiplyParselet`.
+is the expression `a-b`. Inside a list, both examples are a subtraction. Something like
+
+    a + b
+    c
+
+are two separate expressions at file scope but inside a list or a group, it is `a+b*c`.
+Therefore, it is not sufficient to get the next operator-parselet by looking at the token. We need to look at important line breaks too and manually use `Times` as operator if required. This is done (probably not in the best way) with `myImportantLinebreakHandler.hadLineBreak()` inside the method `getInfixOrMultiplyParselet`.
 
 ## What we could learn from the IntelliJ framework
 
