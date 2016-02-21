@@ -54,7 +54,7 @@ For the creation of the tree, IntelliJ uses annotated markers that bracket expre
 
 ### Two different kinds of tree
 
-This is important: Idea basically has two kinds of tree, (1) an AST and (2) a program structure interface (PSI). The idea behind it is very simple. Assume these two examples `a+b` and `Plus[a,b]`. The AST for them is `((a),+,(b))` and `(Plus,[,(a,b),])` (if we consider `Sequence` an additional node). The problem is, that both expressions are equivalent and while the AST is a *tree over tokens only*, the PSI can represent this by information and store both versions as `Plus[a,b]`.
+This is important: Idea basically has two kinds of tree, (1) an AST and (2) a program structure interface (PSI). The AST is transparently visible through the PSI and what I do in the parselets is building basically building only the PSI. The AST is formed automatically. The idea behind it is very simple. Assume these two examples `a+b` and `Plus[a,b]`. The AST for them is `((a),+,(b))` and `(Plus,[,(a,b),])` (if we consider `Sequence` an additional node). The problem is, that both expressions are equivalent and while the AST is a *tree over tokens only*, the PSI can represent this by information and store both versions as `Plus[a,b]`.
 
 This is one point in the Plugin implementation that is source of constant annoyances. Let me give a simple example why. When I parse `RuleDelayed[a,b]`, then I use the [FunctionCallParselet.java](https://github.com/halirutan/Mathematica-IntelliJ-Plugin/blob/develop/src/de/halirutan/mathematica/parsing/prattparser/parselets/FunctionCallParselet.java) which does not look at the head (which is the `left` operator in line 48). Therefore, it is always parsed as a function call with head `RuleDelayed`. When I'm trying to make pattern highlighting, and I want to support it for 
 
@@ -63,6 +63,16 @@ This is one point in the Plugin implementation that is source of constant annoya
 then I need to go through the whole tree and look at every function call to find out whether it has the head `RuleDelayed`.
 
 The same is true for highlighting of `Module`, `Block`, `Table` and friends. Maybe this OK, because you can never do it right since someone could come up with e.g. `ToExpression["RuleDelayed"][a_, a+a]`, but I wanted to make this particular point clear because I have to workaround this in every function that analyses code: highlighing, local variable matching, etc..
+
+The downside would be, that PSI *RuleDelayed* nodes could then have different structures. While this `a_ :> a` would be represented as 
+
+    RuleDelayed(Blank(Symbol(a)),Token(RuleDelayed),Symbol(a))
+
+this `RuleDelayed[a_,a]` would be represented as
+
+    RuleDelayed(Symbol(RuleDelayed), Token([), Blank(Symbol(a)), Symbol(a))
+
+The PSI class RuleDelayed would need to take which one of its children is the pattern `a_` and replacement `a`, but at least the logic for this would be at a central place in the RuleDelayed class. In the plugin, this logic is widespread between different node visitor implementations. 
 
 ### Difficulties between Part and a function call
 
