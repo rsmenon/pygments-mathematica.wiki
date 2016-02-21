@@ -1,5 +1,8 @@
 # Ideas and requirements for implementing a full parser
 
+Here are some ideas that I, [halirutan](https://github.com/halirutan), consider important when we try to implement a full-fledged Mathematica parser for pygments to support very advanced highlighting for patterns and local variables. I hope that some of my experiences and difficulties I had when working on the [Mathematica IntelliJ Plugin parser](https://github.com/halirutan/Mathematica-IntelliJ-Plugin) will be helpful to make this adventure as painless as possible. When I speak about "the plugin", I'm always referring to the Mathematica IntelliJ Plugin.
+
+
 ## Background
 
 We will try to steal as much from the [Mathematica IntelliJ Plugin parser](https://github.com/halirutan/Mathematica-IntelliJ-Plugin/tree/develop/src/de/halirutan/mathematica/parsing) which uses a so-called Pratt-parser after [Vaughan Pratt](https://en.wikipedia.org/wiki/Vaughan_Pratt). The publications of Pratt is rather cryptic, but there are easy tutorials [here](http://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/), [here](http://effbot.org/zone/simple-top-down-parsing.htm) and [here](http://javascript.crockford.com/tdop/tdop.html) that communicate the idea very nicely.
